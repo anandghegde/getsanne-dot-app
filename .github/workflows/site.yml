@@ -22,8 +22,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL || 'https://anandghegde.github.io' }}
-  PUBLIC_SITE_BASE: ${{ vars.PUBLIC_SITE_BASE || '/getsanne-dot-app' }}
+  # Deployment target is a Linode instance (see deploy/setup-linode.sh and
+  # README.md#hosting-on-linode) — there is no GitHub Pages deploy.
+  PUBLIC_SITE_URL: ${{ vars.LINODE_SITE_URL || 'https://getsanne.app' }}
+  PUBLIC_SITE_BASE: /
   PUBLIC_GA_ID: ${{ secrets.PUBLIC_GA_ID }}
   PUBLIC_PLAUSIBLE_DOMAIN: ${{ vars.PUBLIC_PLAUSIBLE_DOMAIN }}
 
@@ -58,74 +60,26 @@ jobs:
           path: dist/
           retention-days: 7
 
-      - name: Upload Pages artifact
+      - name: Upload build for deploy
         if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/
-
-  deploy:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  # Optional: additionally host the site on a Linode instance (see
-  # deploy/setup-linode.sh and README.md#hosting-on-linode). These two jobs
-  # are a no-op until the LINODE_HOST repository variable is set, so they
-  # never affect the default GitHub Pages deploy above.
-  build-linode:
-    name: Build for Linode
-    if: vars.LINODE_HOST != ''
-    runs-on: ubuntu-latest
-    env:
-      # Baked separately from the Pages build above because the two targets
-      # usually serve from different domains/base paths.
-      PUBLIC_SITE_URL: ${{ vars.LINODE_SITE_URL }}
-      PUBLIC_SITE_BASE: /
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build (verifies the GitHub release DMG and checksum first)
-        run: npm run build
-
-      - name: Upload build for Linode deploy
         uses: actions/upload-artifact@v4
         with:
-          name: site-linode
+          name: site-dist
           path: dist/
           retention-days: 1
 
-  deploy-linode:
+  deploy:
     name: Deploy to Linode
+    # Skips (rather than fails) until LINODE_HOST is configured, so pushes to
+    # main still run checks/build successfully before the server is set up.
     if: github.event_name != 'pull_request' && vars.LINODE_HOST != ''
-    needs: build-linode
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Download build
         uses: actions/download-artifact@v4
         with:
-          name: site-linode
+          name: site-dist
           path: dist
 
       - name: Configure SSH

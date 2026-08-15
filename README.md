@@ -1,20 +1,20 @@
 # getsanne-dot-app
 
 Static, light-only launch site for [Sanne](https://github.com/anandghegde/sanne) — native macOS
-gestures for Magic Mouse and trackpad. Built with [Astro](https://astro.build), deployed to
-GitHub Pages by default, with optional Linode hosting support (see below).
+gestures for Magic Mouse and trackpad. Built with [Astro](https://astro.build), deployed to a
+Linode instance (see [Deployment](#deployment)) — not GitHub Pages.
 
 This repository is dedicated to the marketing site (there is no Swift package here), so the
 Astro project lives at the repository root rather than nested under a `site/` folder.
 
 ## Decision gate
 
-`WEBSITE_IMPLEMENTATION_PLAN.md` asks two questions to be confirmed before launch. Defaults used
-in this implementation, per the plan's own fallback guidance:
+`WEBSITE_IMPLEMENTATION_PLAN.md` asks two questions to be confirmed before launch, and assumes
+GitHub Pages as the deployment target. This implementation intentionally deviates on that point
+(deploying to Linode instead) with these defaults, per the plan's own fallback guidance otherwise:
 
-1. **Public URL** — defaults to the GitHub Pages URL
-   (`https://anandghegde.github.io/getsanne-dot-app`), overridable via the `PUBLIC_SITE_URL` and
-   `PUBLIC_SITE_BASE` repository variables (see below) once a custom domain is chosen.
+1. **Public URL** — defaults to `https://getsanne.app`, overridable via the `LINODE_SITE_URL`
+   repository variable (see [Deployment](#deployment)) once the real domain is confirmed.
 2. **Analytics provider** — defaults to **GA4**, gated behind the `PUBLIC_GA_ID` repository
    secret; analytics stays fully inert until that secret is set. Set `PUBLIC_PLAUSIBLE_DOMAIN`
    instead to switch to cookie-free Plausible (see `src/lib/analytics.ts`).
@@ -60,21 +60,10 @@ addition to pushes to `main`, pull requests, its own releases, and manual `workf
 ## Deployment
 
 `.github/workflows/site.yml` runs format/type checks and the build on every push and pull
-request, uploads a build artifact for PR preview, and deploys `dist/` to GitHub Pages on `main`
-(after checks pass). Configure these in the repository settings before the first deploy:
-
-- Settings → Pages → Source: GitHub Actions.
-- Repository variable `PUBLIC_SITE_URL` (and `PUBLIC_SITE_BASE` if not serving from
-  `/getsanne-dot-app`) once a custom domain is confirmed.
-- Repository secret `PUBLIC_GA_ID`, or variable `PUBLIC_PLAUSIBLE_DOMAIN`, once the analytics
-  provider is confirmed.
-
-## Hosting on Linode
-
-Since this is a fully static build, it can also be hosted on a Linode instance instead of, or
-in addition to, GitHub Pages. This is purely opt-in: the `build-linode` / `deploy-linode` jobs in
-`.github/workflows/site.yml` are skipped entirely until the `LINODE_HOST` repository variable is
-set, so nothing changes for the default GitHub Pages flow until you configure it.
+request, uploads a build artifact for PR preview, and — once configured — `rsync`s `dist/` to a
+Linode instance over SSH on `main` (after checks pass). There is no GitHub Pages step. The
+`deploy` job is skipped (not failed) until `LINODE_HOST` is set, so pushes to `main` still pass
+checks/build before the server exists.
 
 ### One-time server setup
 
@@ -93,14 +82,15 @@ set, so nothing changes for the default GitHub Pages flow until you configure it
 
 3. In the GitHub repository (Settings → Secrets and variables → Actions), add:
    - Variables: `LINODE_HOST` (the instance's IP/hostname — setting this is what turns the
-     Linode jobs on), `LINODE_USER` (`deploy` by default), `LINODE_DEPLOY_PATH` (defaults to
-     `/var/www/getsanne-dot-app/current`), `LINODE_SITE_URL` (e.g. `https://example.com`).
+     `deploy` job on), `LINODE_USER` (`deploy` by default), `LINODE_DEPLOY_PATH` (defaults to
+     `/var/www/getsanne-dot-app/current`), `LINODE_SITE_URL` (e.g. `https://getsanne.app`).
    - Secret: `LINODE_SSH_KEY` — the private key printed by the setup script.
+   - Repository secret `PUBLIC_GA_ID`, or variable `PUBLIC_PLAUSIBLE_DOMAIN`, once the analytics
+     provider is confirmed.
 
 ### Ongoing deploys
 
-Once those are set, every push to `main` builds the site a second time with
-`PUBLIC_SITE_URL=$LINODE_SITE_URL` and `PUBLIC_SITE_BASE=/` (independent from the GitHub Pages
-build, since the two targets usually serve from different domains/base paths) and `rsync`s the
-result to the instance over SSH. The download/checksum links are unaffected either way — they
-always point at the GitHub Release, regardless of where the site itself is hosted.
+Once those are set, every push to `main` builds with `PUBLIC_SITE_URL=$LINODE_SITE_URL` and
+`PUBLIC_SITE_BASE=/`, then `rsync`s the result to the instance over SSH. The download/checksum
+links are unaffected by any of this — they always point at the GitHub Release, regardless of
+where the site itself is hosted.
