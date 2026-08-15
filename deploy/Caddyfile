@@ -1,0 +1,22 @@
+# Caddy config for hosting the built site on a Linode instance.
+# {{DOMAIN}} and the root path are substituted by deploy/setup-linode.sh.
+# Caddy handles HTTPS (via Let's Encrypt) automatically for the domain below.
+{{DOMAIN}} {
+	root * /var/www/getsanne-dot-app/current
+	encode zstd gzip
+	file_server
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+	}
+
+	# Fingerprinted/static assets can be cached aggressively; HTML/JSON/XML
+	# (index.html, robots.txt, sitemap.xml) intentionally fall through to
+	# Caddy's default (short) caching so releases show up promptly.
+	@immutable {
+		path *.webp *.png *.svg *.ico *.woff *.woff2
+	}
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+}

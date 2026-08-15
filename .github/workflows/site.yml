@@ -79,3 +79,74 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Optional: additionally host the site on a Linode instance (see
+  # deploy/setup-linode.sh and README.md#hosting-on-linode). These two jobs
+  # are a no-op until the LINODE_HOST repository variable is set, so they
+  # never affect the default GitHub Pages deploy above.
+  build-linode:
+    name: Build for Linode
+    if: vars.LINODE_HOST != ''
+    runs-on: ubuntu-latest
+    env:
+      # Baked separately from the Pages build above because the two targets
+      # usually serve from different domains/base paths.
+      PUBLIC_SITE_URL: ${{ vars.LINODE_SITE_URL }}
+      PUBLIC_SITE_BASE: /
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (verifies the GitHub release DMG and checksum first)
+        run: npm run build
+
+      - name: Upload build for Linode deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-linode
+          path: dist/
+          retention-days: 1
+
+  deploy-linode:
+    name: Deploy to Linode
+    if: github.event_name != 'pull_request' && vars.LINODE_HOST != ''
+    needs: build-linode
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: site-linode
+          path: dist
+
+      - name: Configure SSH
+        env:
+          LINODE_SSH_KEY: ${{ secrets.LINODE_SSH_KEY }}
+          LINODE_HOST: ${{ vars.LINODE_HOST }}
+          LINODE_SSH_PORT: ${{ vars.LINODE_SSH_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$LINODE_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$LINODE_SSH_PORT" -H "$LINODE_HOST" >> ~/.ssh/known_hosts
+
+      - name: Rsync to Linode
+        env:
+          LINODE_USER: ${{ vars.LINODE_USER }}
+          LINODE_HOST: ${{ vars.LINODE_HOST }}
+          LINODE_SSH_PORT: ${{ vars.LINODE_SSH_PORT || '22' }}
+          LINODE_DEPLOY_PATH: ${{ vars.LINODE_DEPLOY_PATH || '/var/www/getsanne-dot-app/current' }}
+        run: |
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/id_deploy -p $LINODE_SSH_PORT" \
+            dist/ "$LINODE_USER@$LINODE_HOST:$LINODE_DEPLOY_PATH/"

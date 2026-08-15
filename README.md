@@ -2,7 +2,7 @@
 
 Static, light-only launch site for [Sanne](https://github.com/anandghegde/sanne) — native macOS
 gestures for Magic Mouse and trackpad. Built with [Astro](https://astro.build), deployed to
-GitHub Pages.
+GitHub Pages by default, with optional Linode hosting support (see below).
 
 This repository is dedicated to the marketing site (there is no Swift package here), so the
 Astro project lives at the repository root rather than nested under a `site/` folder.
@@ -68,3 +68,39 @@ request, uploads a build artifact for PR preview, and deploys `dist/` to GitHub 
   `/getsanne-dot-app`) once a custom domain is confirmed.
 - Repository secret `PUBLIC_GA_ID`, or variable `PUBLIC_PLAUSIBLE_DOMAIN`, once the analytics
   provider is confirmed.
+
+## Hosting on Linode
+
+Since this is a fully static build, it can also be hosted on a Linode instance instead of, or
+in addition to, GitHub Pages. This is purely opt-in: the `build-linode` / `deploy-linode` jobs in
+`.github/workflows/site.yml` are skipped entirely until the `LINODE_HOST` repository variable is
+set, so nothing changes for the default GitHub Pages flow until you configure it.
+
+### One-time server setup
+
+1. Create a Linode instance (a Nanode is plenty) running Debian or Ubuntu, and point your
+   domain's DNS A/AAAA record at its IP.
+2. Copy the provisioning script and Caddy config to it, then run the script as root:
+
+   ```bash
+   scp deploy/setup-linode.sh deploy/Caddyfile root@<linode-ip>:/tmp/
+   ssh root@<linode-ip> "DOMAIN=example.com DEPLOY_USER=deploy bash /tmp/setup-linode.sh"
+   ```
+
+   This installs [Caddy](https://caddyserver.com) (automatic HTTPS), creates a `deploy` user and
+   the site directory, writes `/etc/caddy/Caddyfile` from `deploy/Caddyfile`, and generates an
+   SSH key pair for GitHub Actions to deploy with (printed at the end of the script's output).
+
+3. In the GitHub repository (Settings → Secrets and variables → Actions), add:
+   - Variables: `LINODE_HOST` (the instance's IP/hostname — setting this is what turns the
+     Linode jobs on), `LINODE_USER` (`deploy` by default), `LINODE_DEPLOY_PATH` (defaults to
+     `/var/www/getsanne-dot-app/current`), `LINODE_SITE_URL` (e.g. `https://example.com`).
+   - Secret: `LINODE_SSH_KEY` — the private key printed by the setup script.
+
+### Ongoing deploys
+
+Once those are set, every push to `main` builds the site a second time with
+`PUBLIC_SITE_URL=$LINODE_SITE_URL` and `PUBLIC_SITE_BASE=/` (independent from the GitHub Pages
+build, since the two targets usually serve from different domains/base paths) and `rsync`s the
+result to the instance over SSH. The download/checksum links are unaffected either way — they
+always point at the GitHub Release, regardless of where the site itself is hosted.
