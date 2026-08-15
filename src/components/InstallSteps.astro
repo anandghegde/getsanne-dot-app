@@ -1,0 +1,135 @@
+---
+import { Download, ExternalLink } from "@lucide/astro";
+import { dmgUrl, readmeUrl, releaseNotesUrl, version } from "../data/release.ts";
+
+const steps = [
+  {
+    title: "Download the DMG",
+    description: `Get Sanne ${version} directly from the GitHub Release.`,
+  },
+  {
+    title: "Drag Sanne to Applications",
+    description: "Open the DMG and drag Sanne.app into your Applications folder.",
+  },
+  {
+    title: "Enable Accessibility",
+    description: "System Settings → Privacy & Security → Accessibility → turn on Sanne.",
+  },
+];
+---
+
+<section class="section install-steps" aria-label="Install Sanne">
+  <div class="container install-inner">
+    <div class="section-heading">
+      <p class="eyebrow">Install</p>
+      <h2>Up and running in a minute</h2>
+    </div>
+
+    <ol class="steps">
+      {
+        steps.map((step, index) => (
+          <li class="step">
+            <span class="step-number" aria-hidden="true">
+              {index + 1}
+            </span>
+            <div>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="install-actions">
+      <a
+        class="btn btn-primary"
+        href={dmgUrl}
+        data-analytics="download"
+        data-placement="install-steps"
+        data-version={version}
+      >
+        <Download size={18} aria-hidden="true" />
+        Download for macOS
+      </a>
+      <a
+        class="install-link"
+        href={releaseNotesUrl}
+        target="_blank"
+        rel="noreferrer"
+        data-analytics="release-notes"
+      >
+        Release notes
+        <ExternalLink size={14} aria-hidden="true" />
+      </a>
+      <a class="install-link" href={readmeUrl} target="_blank" rel="noreferrer">
+        Troubleshooting in the README
+        <ExternalLink size={14} aria-hidden="true" />
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .section-heading {
+    max-width: 640px;
+    margin-bottom: 40px;
+  }
+
+  .section-heading h2 {
+    margin-top: 8px;
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 640px;
+  }
+
+  .step {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .step-number {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .step h3 {
+    margin-bottom: 4px;
+  }
+
+  .install-actions {
+    margin-top: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .install-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--blue);
+    text-decoration: none;
+  }
+
+  .install-link:hover {
+    text-decoration: underline;
+  }
+</style>

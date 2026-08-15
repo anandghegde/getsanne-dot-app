@@ -1,0 +1,316 @@
+---
+import { Hand, Keyboard, Mouse } from "@lucide/astro";
+
+type Arrow = "up" | "down" | "left" | "right" | "leftRight" | null;
+
+interface Row {
+  gesture: string;
+  action: string;
+  fingers: number;
+  arrow: Arrow;
+}
+
+interface Tab {
+  id: string;
+  label: string;
+  icon: typeof Mouse;
+  rows: Row[];
+}
+
+const tabs: Tab[] = [
+  {
+    id: "mouse",
+    label: "Magic Mouse",
+    icon: Mouse,
+    rows: [
+      { gesture: "Tap left / right", action: "Left-click / right-click", fingers: 1, arrow: null },
+      { gesture: "Double-tap and hold", action: "Drag", fingers: 1, arrow: "right" },
+      { gesture: "2-finger touch", action: "Middle-click", fingers: 2, arrow: null },
+      { gesture: "2-finger swipe (top edge)", action: "Mission Control", fingers: 2, arrow: "up" },
+      {
+        gesture: "Tip-tap left / right",
+        action: "Previous / next tab",
+        fingers: 2,
+        arrow: "leftRight",
+      },
+    ],
+  },
+  {
+    id: "trackpad",
+    label: "Trackpad",
+    icon: Hand,
+    rows: [
+      { gesture: "3-finger tap", action: "Middle-click", fingers: 3, arrow: null },
+      { gesture: "3-finger drag", action: "Select or move items", fingers: 3, arrow: "right" },
+      {
+        gesture: "Tip-tap left / right",
+        action: "Previous / next tab",
+        fingers: 2,
+        arrow: "leftRight",
+      },
+      {
+        gesture: "2-finger swipe (title bar)",
+        action: "Snap halves",
+        fingers: 2,
+        arrow: "leftRight",
+      },
+    ],
+  },
+  {
+    id: "windows",
+    label: "Windows",
+    icon: Hand,
+    rows: [
+      {
+        gesture: "2-finger swipe (title bar)",
+        action: "Snap halves",
+        fingers: 2,
+        arrow: "leftRight",
+      },
+      { gesture: "Long swipe (title bar)", action: "Snap thirds", fingers: 2, arrow: "leftRight" },
+      {
+        gesture: "Swipe up / down (title bar)",
+        action: "Maximize / minimize",
+        fingers: 2,
+        arrow: "up",
+      },
+      {
+        gesture: "Pinch in / out (title bar)",
+        action: "Close / fullscreen",
+        fingers: 2,
+        arrow: null,
+      },
+    ],
+  },
+  {
+    id: "keyboard",
+    label: "Keyboard",
+    icon: Keyboard,
+    rows: [
+      { gesture: "⌃⌥ + ← / →", action: "Cycle window thirds", fingers: 0, arrow: "leftRight" },
+      { gesture: "⌃⌥ + ↓", action: "Restore window", fingers: 0, arrow: "down" },
+      { gesture: "⌃⌥⌘ + arrows", action: "Move window to display", fingers: 0, arrow: "right" },
+      { gesture: "⌥⌘ / ⌃⌘ + drag", action: "Move / resize window", fingers: 0, arrow: "right" },
+    ],
+  },
+];
+
+const arrowPath: Record<Exclude<Arrow, null>, string> = {
+  up: "M20 30 L20 10 M13 17 L20 10 L27 17",
+  down: "M20 10 L20 30 M13 23 L20 30 L27 23",
+  right: "M10 20 L30 20 M23 13 L30 20 L23 27",
+  left: "M30 20 L10 20 M17 13 L10 20 L17 27",
+  leftRight: "M10 20 L30 20 M23 13 L30 20 L23 27 M17 13 L10 20 L17 27",
+};
+
+function dotPositions(fingers: number): { x: number; y: number }[] {
+  const count = Math.max(0, Math.min(fingers, 3));
+  const spacing = 9;
+  const startX = 20 - ((count - 1) * spacing) / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: startX + i * spacing, y: 15 }));
+}
+---
+
+<section class="section gesture-showcase" id="how-it-works" aria-label="Gesture showcase">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">How it works</p>
+      <h2>One tile, one gesture, one action</h2>
+      <p class="section-lede">
+        Pick a device to see how Sanne maps a gesture to an action. Every mapping shown here is
+        editable in Settings.
+      </p>
+    </div>
+
+    <fieldset class="tabs">
+      <legend class="visually-hidden">Choose a device to see its gestures</legend>
+      {
+        tabs.map((tab, index) => {
+          const Icon = tab.icon;
+          return (
+            <>
+              <input
+                type="radio"
+                name="gesture-tab"
+                id={`tab-${tab.id}`}
+                class="tab-input"
+                checked={index === 0}
+              />
+              <label for={`tab-${tab.id}`} class="tab-label">
+                <Icon size={16} aria-hidden="true" />
+                {tab.label}
+              </label>
+            </>
+          );
+        })
+      }
+
+      <div class="panels">
+        {
+          tabs.map((tab) => (
+            <div class="panel" data-panel={tab.id}>
+              <ul class="gesture-rows">
+                {tab.rows.map((row) => (
+                  <li class="gesture-row">
+                    <svg
+                      class="gesture-tile"
+                      width="40"
+                      height="40"
+                      viewBox="0 0 40 40"
+                      role="img"
+                      aria-label={`${row.gesture}, ${row.action}`}
+                    >
+                      <rect
+                        x="2"
+                        y="2"
+                        width="36"
+                        height="36"
+                        rx="8"
+                        fill="var(--bg)"
+                        stroke="var(--line)"
+                      />
+                      {row.arrow && (
+                        <path
+                          d={arrowPath[row.arrow]}
+                          fill="none"
+                          stroke="var(--blue)"
+                          stroke-width="1.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      )}
+                      {dotPositions(row.fingers).map((p) => (
+                        <circle cx={p.x} cy={p.y} r="3" fill="var(--blue)" />
+                      ))}
+                    </svg>
+                    <div class="gesture-text">
+                      <span class="gesture-name">{row.gesture}</span>
+                      <span class="gesture-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      <span class="gesture-action">{row.action}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </fieldset>
+  </div>
+</section>
+
+<style>
+  .section-heading {
+    max-width: 640px;
+    margin-bottom: 40px;
+  }
+
+  .section-heading h2 {
+    margin-top: 8px;
+  }
+
+  .section-lede {
+    margin-top: 12px;
+  }
+
+  .tabs {
+    border: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tab-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 0 8px 12px 0;
+  }
+
+  .tab-input:checked + .tab-label {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  .tab-input:focus-visible + .tab-label {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .panels {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px 24px;
+  }
+
+  .panel {
+    display: none;
+  }
+
+  #tab-mouse:checked ~ .panels [data-panel="mouse"],
+  #tab-trackpad:checked ~ .panels [data-panel="trackpad"],
+  #tab-windows:checked ~ .panels [data-panel="windows"],
+  #tab-keyboard:checked ~ .panels [data-panel="keyboard"] {
+    display: block;
+  }
+
+  .gesture-rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gesture-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .gesture-row:last-child {
+    border-bottom: none;
+  }
+
+  .gesture-tile {
+    flex-shrink: 0;
+  }
+
+  .gesture-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .gesture-name {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .gesture-arrow {
+    color: var(--muted);
+  }
+
+  .gesture-action {
+    color: var(--muted);
+  }
+</style>

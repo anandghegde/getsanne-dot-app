@@ -1,0 +1,142 @@
+---
+import { ShieldCheck } from "@lucide/astro";
+---
+
+<section class="section privacy-section" id="privacy" aria-label="Privacy">
+  <div class="container privacy-inner">
+    <div class="section-heading">
+      <p class="eyebrow">Privacy</p>
+      <h2>Local-only, on purpose</h2>
+    </div>
+
+    <div class="privacy-grid">
+      <div class="privacy-card">
+        <ShieldCheck size={22} aria-hidden="true" />
+        <h3>The Sanne app</h3>
+        <p>
+          Sanne stores your gestures, remaps, scripts, and debug log locally, in
+          <code class="mono">~/Library/Application Support/Sanne</code> and
+          <code class="mono">~/Library/Logs/Sanne</code>. There is no account, no analytics, and no
+          cloud sync inside the app. The only optional network call is
+          <strong>Check for Updates…</strong>, which reads the latest GitHub Release and only runs
+          when you click it.
+        </p>
+      </div>
+
+      <div class="privacy-card">
+        <ShieldCheck size={22} aria-hidden="true" />
+        <h3>This website</h3>
+        <p id="analytics-disclosure">
+          This site — not the app — may use privacy-conscious analytics to count visits and a
+          handful of button clicks (download, GitHub, release notes). We never collect email
+          addresses, gesture data, app telemetry, or identifying query parameters. When cookie-based
+          analytics is used, tracking stays off until you accept it below.
+        </p>
+        <div id="consent-controls" class="consent-controls" hidden>
+          <button type="button" id="consent-accept" class="btn btn-secondary btn-sm">
+            Allow site analytics
+          </button>
+          <button type="button" id="consent-decline" class="btn btn-secondary btn-sm">
+            Decline
+          </button>
+          <p id="consent-status" class="consent-status" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    denyConsent,
+    grantConsent,
+    hasStoredConsentChoice,
+    isConsentRequired,
+  } from "../lib/analytics";
+
+  const controls = document.getElementById("consent-controls");
+  const acceptBtn = document.getElementById("consent-accept");
+  const declineBtn = document.getElementById("consent-decline");
+  const status = document.getElementById("consent-status");
+
+  if (controls && isConsentRequired()) {
+    controls.hidden = false;
+    if (hasStoredConsentChoice() && status) {
+      status.textContent = "Your analytics preference is saved on this device.";
+    }
+
+    acceptBtn?.addEventListener("click", () => {
+      grantConsent();
+      if (status) status.textContent = "Analytics allowed. Thank you.";
+    });
+
+    declineBtn?.addEventListener("click", () => {
+      denyConsent();
+      if (status) status.textContent = "Analytics declined.";
+    });
+  }
+</script>
+
+<style>
+  .section-heading {
+    max-width: 640px;
+    margin-bottom: 40px;
+  }
+
+  .section-heading h2 {
+    margin-top: 8px;
+  }
+
+  .privacy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .privacy-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .privacy-card :global(svg) {
+    color: var(--blue);
+  }
+
+  .privacy-card code {
+    font-size: 13px;
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  .consent-controls {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-sm {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .consent-status {
+    width: 100%;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  @media (max-width: 760px) {
+    .privacy-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
