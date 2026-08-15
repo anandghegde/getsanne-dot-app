@@ -1,0 +1,106 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  # Lets the anandghegde/sanne app repo trigger a redeploy right after it
+  # publishes a new GitHub Release, since that release event happens in a
+  # different repository and cannot fire this workflow's `release` trigger
+  # directly. See README.md for the cross-repo dispatch command.
+  repository_dispatch:
+    types: [sanne-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Deployment target is a Linode instance (see deploy/setup-linode.sh and
+  # README.md#hosting-on-linode) — there is no GitHub Pages deploy.
+  PUBLIC_SITE_URL: ${{ vars.LINODE_SITE_URL || 'https://getsanne.app' }}
+  PUBLIC_SITE_BASE: /
+  PUBLIC_GA_ID: ${{ secrets.PUBLIC_GA_ID }}
+  PUBLIC_PLAUSIBLE_DOMAIN: ${{ vars.PUBLIC_PLAUSIBLE_DOMAIN }}
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format and type check
+        run: npm run check
+
+      - name: Build (verifies the GitHub release DMG and checksum first)
+        run: npm run build
+
+      - name: Upload pull request build for preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-preview
+          path: dist/
+          retention-days: 7
+
+      - name: Upload build for deploy
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist/
+          retention-days: 1
+
+  deploy:
+    name: Deploy to Linode
+    # Skips (rather than fails) until LINODE_HOST is configured, so pushes to
+    # main still run checks/build successfully before the server is set up.
+    if: github.event_name != 'pull_request' && vars.LINODE_HOST != ''
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+
+      - name: Configure SSH
+        env:
+          LINODE_SSH_KEY: ${{ secrets.LINODE_SSH_KEY }}
+          LINODE_HOST: ${{ vars.LINODE_HOST }}
+          LINODE_SSH_PORT: ${{ vars.LINODE_SSH_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$LINODE_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$LINODE_SSH_PORT" -H "$LINODE_HOST" >> ~/.ssh/known_hosts
+
+      - name: Rsync to Linode
+        env:
+          LINODE_USER: ${{ vars.LINODE_USER }}
+          LINODE_HOST: ${{ vars.LINODE_HOST }}
+          LINODE_SSH_PORT: ${{ vars.LINODE_SSH_PORT || '22' }}
+          LINODE_DEPLOY_PATH: ${{ vars.LINODE_DEPLOY_PATH || '/var/www/getsanne-dot-app/current' }}
+        run: |
+          rsync -avz --delete \
+            -e "ssh -i ~/.ssh/id_deploy -p $LINODE_SSH_PORT" \
+            dist/ "$LINODE_USER@$LINODE_HOST:$LINODE_DEPLOY_PATH/"

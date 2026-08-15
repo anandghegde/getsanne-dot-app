@@ -1,0 +1,201 @@
+---
+import { Command, Hand, Keyboard, Mouse } from "@lucide/astro";
+
+const features = [
+  {
+    id: "magic-mouse",
+    icon: Mouse,
+    title: "Magic Mouse",
+    description: "Silent taps and multi-finger actions that Apple never shipped.",
+    bullets: [
+      "Left / right / middle taps instead of physical clicks",
+      "Double- and triple-tap for multi-click, double-tap-hold to drag",
+      "Tip-tap left / right → previous / next tab",
+      "2-finger touch → Mission Control, top-edge drag to move windows",
+    ],
+    image: {
+      base: "screenshot-magic-mouse",
+      width: 1600,
+      height: 1734,
+      alt: "Sanne's Magic Mouse settings page listing tap, swipe, and multi-finger actions",
+    },
+  },
+  {
+    id: "windows",
+    icon: Hand,
+    title: "Window management",
+    description: "Two fingers on a title bar to snap, maximize, minimize, or close.",
+    bullets: [
+      "Halves, continuous long-swipe thirds, and diagonal quarters",
+      "Swipe up / down to maximize / minimize",
+      "Pinch in / out to close / fullscreen",
+      "3-finger swipe to send a window to the adjacent display",
+    ],
+    image: {
+      base: "screenshot-windows",
+      width: 1600,
+      height: 1729,
+      alt: "Sanne's Windows settings page showing the title-bar gesture diagram and snap actions",
+    },
+  },
+  {
+    id: "trackpad-keyboard",
+    icon: Keyboard,
+    title: "Trackpad and keyboard",
+    description: "Familiar trackpad swipes plus keyboard snap shortcuts that stay out of the way.",
+    bullets: [
+      "3-finger tap → middle-click, 3-finger drag → select or move items",
+      "Tip-tap left / right → previous / next tab",
+      "⌃⌥ + arrows cycle window thirds, ↓ restores",
+      "⌃⌥⌘ + arrows move the frontmost window to another display",
+    ],
+  },
+  {
+    id: "customization",
+    icon: Command,
+    title: "Customization",
+    description: "Every default is a starting point, not a limit.",
+    bullets: [
+      "Per-app gesture bindings — the same swipe can do different things per app",
+      "Remap any gesture to a keystroke, app, shell command, AppleScript, or Shortcut",
+      "Presets: Sanne Standard or Minimal, plus import / export of your config",
+      "A brief HUD names the action a gesture just fired",
+    ],
+  },
+];
+---
+
+<section class="section feature-grid" id="features" aria-label="Features">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">Features</p>
+      <h2>Built for how you already move</h2>
+    </div>
+
+    <div class="features">
+      {
+        features.map((feature, index) => {
+          const Icon = feature.icon;
+          return (
+            <article class="feature" data-analytics-section={`feature-${feature.id}`}>
+              <div class="feature-copy">
+                <Icon size={22} aria-hidden="true" class="feature-icon" />
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+                <ul class="feature-bullets">
+                  {feature.bullets.map((bullet) => (
+                    <li>{bullet}</li>
+                  ))}
+                </ul>
+              </div>
+              {feature.image && (
+                <div class={`feature-media ${index % 2 === 1 ? "feature-media-reverse" : ""}`}>
+                  <picture>
+                    <source srcset={`/images/${feature.image.base}.webp`} type="image/webp" />
+                    <img
+                      src={`/images/${feature.image.base}.png`}
+                      alt={feature.image.alt}
+                      width={feature.image.width}
+                      height={feature.image.height}
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+              )}
+            </article>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .section-heading {
+    max-width: 640px;
+    margin-bottom: 56px;
+  }
+
+  .section-heading h2 {
+    margin-top: 8px;
+  }
+
+  .features {
+    display: flex;
+    flex-direction: column;
+    gap: 72px;
+  }
+
+  .feature {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+
+  .feature:has(.feature-media-reverse) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  }
+
+  .feature:has(.feature-media-reverse) .feature-copy {
+    order: 2;
+  }
+
+  .feature:not(:has(.feature-media)) {
+    grid-template-columns: minmax(0, 640px);
+    justify-content: center;
+  }
+
+  .feature-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .feature-icon {
+    color: var(--blue);
+  }
+
+  .feature-bullets {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .feature-bullets li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--muted);
+  }
+
+  .feature-bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+
+  .feature-media img {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--line);
+  }
+
+  @media (max-width: 860px) {
+    .feature,
+    .feature:has(.feature-media-reverse) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .feature:has(.feature-media-reverse) .feature-copy {
+      order: 0;
+    }
+  }
+</style>

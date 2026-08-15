@@ -1,0 +1,123 @@
+---
+import { ArrowRight, Download } from "@lucide/astro";
+import { dmgUrl, githubUrl, version } from "../data/release.ts";
+---
+
+<section class="hero" id="top">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <h1>Sanne</h1>
+      <p class="hero-sub">
+        Native gestures for Magic Mouse and trackpad. Opinionated defaults, fully customizable.
+      </p>
+      <div class="hero-ctas">
+        <a
+          class="btn btn-primary"
+          href={dmgUrl}
+          data-analytics="download"
+          data-placement="hero"
+          data-version={version}
+        >
+          <Download size={18} aria-hidden="true" />
+          Download for macOS
+        </a>
+        <a
+          class="btn btn-secondary"
+          href={githubUrl}
+          target="_blank"
+          rel="noreferrer"
+          data-analytics="github"
+        >
+          View on GitHub
+          <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      </div>
+      <p class="hero-meta mono">macOS 13+ · Free and open source · MIT</p>
+    </div>
+
+    <figure class="hero-media">
+      <picture>
+        <source srcset="/images/screenshot-home.webp" type="image/webp" />
+        <img
+          src="/images/screenshot-home.png"
+          alt="Sanne's Home settings page showing gesture status, quick toggles, and shortcuts"
+          width="1800"
+          height="1916"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-block: 64px 40px;
+    overflow: hidden;
+  }
+
+  .hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 40px;
+  }
+
+  .hero-copy {
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .hero-sub {
+    font-size: 20px;
+    line-height: 30px;
+    color: var(--muted);
+    max-width: 560px;
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .hero-meta {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .hero-media {
+    margin: 0;
+    width: 100%;
+    max-width: 880px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .hero-media img {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(var(--shadow-lg));
+  }
+
+  @media (max-width: 640px) {
+    .hero {
+      padding-block: 40px 24px;
+    }
+
+    .hero-ctas .btn {
+      width: 100%;
+    }
+
+    .hero-ctas {
+      flex-direction: column;
+    }
+  }
+</style>

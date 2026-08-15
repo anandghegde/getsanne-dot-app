@@ -1,0 +1,128 @@
+---
+import Footer from "../components/Footer.astro";
+import FeatureGrid from "../components/FeatureGrid.astro";
+import GestureShowcase from "../components/GestureShowcase.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import InstallSteps from "../components/InstallSteps.astro";
+import PrivacySection from "../components/PrivacySection.astro";
+import TrustStrip from "../components/TrustStrip.astro";
+import "../styles/global.css";
+import { dmgUrl, version } from "../data/release.ts";
+
+const title = "Sanne — Native gestures for Mac";
+const description =
+  "Native macOS gestures for Magic Mouse and trackpad. Opinionated defaults, fully customizable, free and open source, and local-only.";
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const ogImageUrl = new URL("/images/og-image.png", Astro.site);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Sanne",
+  description,
+  operatingSystem: "macOS 13+",
+  applicationCategory: "UtilitiesApplication",
+  softwareVersion: version,
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  downloadUrl: dmgUrl,
+  license: "https://opensource.org/licenses/MIT",
+  url: canonicalUrl.href,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:site_name" content="Sanne" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <meta name="theme-color" content="#f7f9fc" />
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <Header />
+    <main id="main-content">
+      <Hero />
+      <TrustStrip />
+      <FeatureGrid />
+      <GestureShowcase />
+      <InstallSteps />
+      <PrivacySection />
+    </main>
+    <Footer />
+
+    <script>
+      import {
+        initAnalytics,
+        trackDownloadClick,
+        trackGithubClick,
+        trackPageView,
+        trackReleaseNotesClick,
+        trackSectionView,
+      } from "../lib/analytics";
+
+      initAnalytics();
+      trackPageView();
+
+      document.querySelectorAll<HTMLAnchorElement>("[data-analytics]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const kind = el.dataset.analytics;
+          if (kind === "download") {
+            trackDownloadClick({
+              version: el.dataset.version ?? "",
+              placement: el.dataset.placement,
+            });
+          } else if (kind === "github") {
+            trackGithubClick();
+          } else if (kind === "release-notes") {
+            trackReleaseNotesClick();
+          }
+        });
+      });
+
+      const sections = document.querySelectorAll<HTMLElement>("[data-analytics-section]");
+      if (sections.length > 0 && "IntersectionObserver" in window) {
+        const seen = new Set<string>();
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const section = entry.target.getAttribute("data-analytics-section");
+              if (entry.isIntersecting && section && !seen.has(section)) {
+                seen.add(section);
+                trackSectionView({ section });
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.4 },
+        );
+        sections.forEach((section) => observer.observe(section));
+      }
+    </script>
+  </body>
+</html>

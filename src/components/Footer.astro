@@ -1,0 +1,163 @@
+---
+import { ExternalLink } from "@lucide/astro";
+import GithubMark from "./icons/GithubMark.astro";
+import {
+  changelogUrl,
+  checksumUrl,
+  githubUrl,
+  licenseUrl,
+  readmeUrl,
+  releaseNotesUrl,
+  version,
+} from "../data/release.ts";
+
+const links = [
+  { href: githubUrl, label: "GitHub" },
+  { href: releaseNotesUrl, label: "Releases" },
+  { href: readmeUrl, label: "README" },
+  { href: changelogUrl, label: "Changelog" },
+  { href: licenseUrl, label: "License" },
+  { href: "#privacy", label: "Privacy", external: false },
+];
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="#top">
+        <img src="/icon-mark.png" alt="" width="24" height="24" />
+        <span>Sanne</span>
+      </a>
+      <p class="footer-tagline">Native gestures for Mac. Free, open source, local-only.</p>
+    </div>
+
+    <nav class="footer-links" aria-label="Footer">
+      {
+        links.map((link) =>
+          link.external === false ? (
+            <a href={link.href}>{link.label}</a>
+          ) : (
+            <a href={link.href} target="_blank" rel="noreferrer">
+              {link.label}
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          ),
+        )
+      }
+    </nav>
+
+    <div class="footer-meta">
+      <span class="mono">Sanne v{version}</span>
+      <a href={checksumUrl} target="_blank" rel="noreferrer" class="mono">
+        SHA-256 checksum
+        <ExternalLink size={12} aria-hidden="true" />
+      </a>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p>© {new Date().getFullYear()} Sanne contributors. MIT licensed.</p>
+    <a href={githubUrl} target="_blank" rel="noreferrer" aria-label="Sanne on GitHub">
+      <GithubMark size={18} />
+    </a>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    padding-block: 56px 24px;
+  }
+
+  .footer-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 1fr);
+    gap: 32px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .brand img {
+    border-radius: 6px;
+  }
+
+  .footer-tagline {
+    margin-top: 8px;
+    font-size: 14px;
+    max-width: 320px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 12px 24px;
+  }
+
+  .footer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .footer-links a:hover {
+    color: var(--ink);
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .footer-meta a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .footer-meta a:hover {
+    color: var(--ink);
+  }
+
+  .footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 24px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .footer-bottom a {
+    color: var(--muted);
+  }
+
+  .footer-bottom a:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 760px) {
+    .footer-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
